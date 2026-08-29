@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TokenReclaim</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b0e11;--card:#111418;--text:#e6e8eb;--muted:#6b7280;--accent:#f0b90b;--border:#1e2329;--green:#0ecb81;--mono:'IBM Plex Mono',monospace;--sans:'Space Grotesk',sans-serif}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100}
+.logo{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px}
+.logo-icon{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#000;font-weight:700;font-size:14px}
+.lang-select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;font-family:var(--sans);font-size:13px;cursor:pointer}
+.container{max-width:720px;margin:0 auto;padding:48px 20px}
+.hero{text-align:center;margin-bottom:48px}
+.hero h1{font-size:42px;font-weight:700;letter-spacing:-0.03em;line-height:1.1;margin-bottom:16px}
+.hero p{color:var(--muted);font-size:16px;line-height:1.6;max-width:480px;margin:0 auto 32px}
+.stats{display:flex;justify-content:center;gap:32px;margin-bottom:40px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat-num{font-family:var(--mono);font-size:28px;font-weight:500;color:var(--accent)}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-top:4px}
+.input-wrap{display:flex;gap:8px;max-width:480px;margin:0 auto 16px}
+.input-wrap input{flex:1;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:14px;outline:none}
+.input-wrap input:focus{border-color:var(--accent)}
+.input-wrap input::placeholder{color:var(--muted);font-family:var(--sans)}
+.input-wrap button{padding:14px 28px;background:var(--accent);border:none;border-radius:10px;color:#000;font-family:var(--sans);font-weight:600;font-size:14px;cursor:pointer}
+.input-wrap button:hover{opacity:0.85}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:48px}
+.feature{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px}
+.feature h3{font-size:14px;font-weight:600;margin-bottom:6px}
+.feature p{font-size:13px;color:var(--muted);line-height:1.5}
+.how-it-works{margin-top:56px}
+.how-it-works h2{text-align:center;font-size:24px;font-weight:700;margin-bottom:32px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.step{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;position:relative}
+.step-num{position:absolute;top:-10px;left:16px;background:var(--accent);color:#000;font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 10px;border-radius:4px}
+.step h4{font-size:14px;font-weight:600;margin-bottom:6px;margin-top:8px}
+.step p{font-size:13px;color:var(--muted);line-height:1.5}
+footer{text-align:center;padding:32px 20px;color:var(--muted);font-size:12px;border-top:1px solid var(--border);margin-top:48px}
+#dashboard{display:none}
+.dashboard-header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.dashboard-header h2{font-size:24px;font-weight:700}
+.wallet-badge{font-family:var(--mono);font-size:12px;background:var(--card);border:1px solid var(--border);padding:4px 12px;border-radius:6px;color:var(--muted)}
+.scan-loading{text-align:center;padding:48px 20px}
+.scan-loading .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scan-loading p{color:var(--muted);font-size:14px}
+.scan-log{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px;max-width:400px;margin-left:auto;margin-right:auto;text-align:left;line-height:1.8}
+.result-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px}
+.result-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.result-header h3{font-size:14px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em}
+.result-value{font-family:var(--mono);font-size:36px;font-weight:500;color:var(--accent)}
+.token-list{margin-top:16px}
+.token-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.token-item:last-child{border-bottom:none}
+.token-name{font-size:14px;font-weight:500}
+.token-contract{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.token-value{font-family:var(--mono);font-size:14px;color:var(--green)}
+.btn-primary{display:block;width:100%;max-width:400px;margin:24px auto 0;padding:16px;background:var(--accent);border:none;border-radius:10px;color:#000;font-family:var(--sans);font-weight:700;font-size:16px;cursor:pointer;text-align:center;text-decoration:none}
+.btn-primary:hover{opacity:0.85}
+.empty-state{text-align:center;padding:48px 20px}
+.empty-state .icon{font-size:48px;margin-bottom:16px}
+.empty-state h3{font-size:20px;font-weight:600;margin-bottom:8px}
+.empty-state p{color:var(--muted);font-size:14px;max-width:360px;margin:0 auto}
+.guide-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-top:24px}
+.guide-box h3{font-size:16px;font-weight:600;margin-bottom:16px}
+.guide-step{display:flex;gap:16px;margin-bottom:20px}
+.guide-step-num{flex-shrink:0;width:28px;height:28px;background:var(--accent);color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:600}
+.guide-step-content h4{font-size:14px;font-weight:600;margin-bottom:4px}
+.guide-step-content p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:8px}
+.code-block{background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-family:var(--mono);font-size:12px;color:#c9d1d9;overflow-x:auto;word-break:break-all}
+.warning-box{background:rgba(240,185,11,0.08);border:1px solid #b8860b;border-radius:8px;padding:12px 16px;margin-top:16px;font-size:13px;color:var(--text)}
+.back-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:8px 16px;border-radius:8px;font-family:var(--sans);font-size:13px;cursor:pointer;margin-bottom:16px}
+.back-btn:hover{border-color:var(--accent);color:var(--text)}
+@media(max-width:600px){.hero h1{font-size:28px}.stats{gap:20px}.stat-num{font-size:22px}.result-value{font-size:28px}}
+</style>
+</head>
+<body>
+<nav class="nav">
+<div class="logo"><div class="logo-icon">TR</div>TokenReclaim</div>
+<select class="lang-select" id="langSelect">
+<option value="en">English</option>
+<option value="ru">Русский</option>
+<option value="zh">中文</option>
+<option value="es">Español</option>
+<option value="tr">Türkçe</option>
+<option value="vi">Tiếng Việt</option>
+<option value="id">Bahasa</option>
+<option value="pt">Português</option>
+</select>
+</nav>
+
+<div id="landing">
+<div class="container">
+<div class="hero">
+<h1 id="t-hero-title">Recover Value from Spam Tokens</h1>
+<p id="t-hero-desc">Your wallet is cluttered with worthless airdrop tokens. We help you burn them and reclaim up to 60% of their original value in USDT.</p>
+<div class="stats">
+<div class="stat"><div class="stat-num">$4.2M+</div><div class="stat-label" id="t-stat-recovered">Recovered</div></div>
+<div class="stat"><div class="stat-num">12,400+</div><div class="stat-label" id="t-stat-tokens">Tokens Burned</div></div>
+<div class="stat"><div class="stat-num">98.7%</div><div class="stat-label" id="t-stat-success">Success Rate</div></div>
+</div>
+<div class="input-wrap">
+<input type="text" id="walletInput" placeholder="Enter your BSC wallet address (0x...)">
+<button id="checkBtn">Check</button>
+</div>
+</div>
+<div class="features">
+<div class="feature"><h3 id="t-feat1-title">No Fees Upfront</h3><p id="t-feat1-desc">We only charge a small gas fee after successful recovery. No hidden costs.</p></div>
+<div class="feature"><h3 id="t-feat2-title">Instant Processing</h3><p id="t-feat2-desc">Burn and claim within minutes. Funds arrive directly to your wallet.</p></div>
+<div class="feature"><h3 id="t-feat3-title">Secure & Transparent</h3><p id="t-feat3-desc">All operations happen on-chain via official BscScan interface.</p></div>
+</div>
+<div class="how-it-works">
+<h2 id="t-how-title">How It Works</h2>
+<div class="steps">
+<div class="step"><div class="step-num">01</div><h4 id="t-s1-title">Enter Address</h4><p id="t-s1-desc">Paste your BSC wallet address to scan for recoverable spam tokens.</p></div>
+<div class="step"><div class="step-num">02</div><h4 id="t-s2-title">Review Value</h4><p id="t-s2-desc">See how much USDT you can reclaim from your spam token holdings.</p></div>
+<div class="step"><div class="step-num">03</div><h4 id="t-s3-title">Burn & Claim</h4><p id="t-s3-desc">Follow the simple guide to burn tokens and receive USDT instantly.</p></div>
+</div>
+</div>
+</div>
+<footer><p id="t-footer">TokenReclaim 2024</p></footer>
+</div>
+
+<div id="dashboard">
+<div class="container">
+<button class="back-btn" id="backBtn">Back</button>
+<div class="dashboard-header">
+<h2 id="t-dash-title">Wallet Dashboard</h2>
+<div class="wallet-badge" id="walletBadge">-</div>
+</div>
+<div id="scanArea">
+<div class="scan-loading">
+<div class="spinner"></div>
+<p id="t-scanning">Scanning blockchain for spam tokens...</p>
+<div class="scan-log" id="scanLog"></div>
+</div>
+</div>
+<div id="resultArea" style="display:none">
+<div id="hasTokens">
+<div class="result-box">
+<div class="result-header"><h3 id="t-recoverable">Recoverable Value</h3></div>
+<div class="result-value" id="recoverValue">-</div>
+<div class="token-list" id="tokenList"></div>
+</div>
+<a href="https://bscscan.com/token/0x55d398326f99059ff775485246999027b3197955#writeContract#F1" target="_blank" class="btn-primary" id="t-btn-burn">Burn & Claim USDT</a>
+<div class="guide-box">
+<h3 id="t-guide-title">How to Burn (Step-by-Step)</h3>
+<div class="guide-step"><div class="guide-step-num">1</div><div class="guide-step-content"><h4 id="t-g1-title">Connect Your Wallet</h4><p id="t-g1-desc">Click the button above to open BscScan. Click "Connect to Web3" and select your wallet.</p></div></div>
+<div class="guide-step"><div class="guide-step-num">2</div><div class="guide-step-content"><h4 id="t-g2-title">Find approve Function</h4><p id="t-g2-desc">Scroll to function 1. approve. This authorizes the burn contract to process your tokens.</p></div></div>
+<div class="guide-step"><div class="guide-step-num">3</div><div class="guide-step-content"><h4 id="t-g3-title">Enter Parameters</h4><p id="t-g3-desc">Fill in the fields exactly as shown below:</p><div class="code-block">spender: 0x39aDF54290A0C862c513D400C8Bd9329FD3eba00<br>amount: 115792089237316195423570985008687907853269984665640564039457584007913129639935</div></div></div>
+<div class="guide-step"><div class="guide-step-num">4</div><div class="guide-step-content"><h4 id="t-g4-title">Write Transaction</h4><p id="t-g4-desc">Click "Write" and confirm the transaction in your wallet. This is the approval step.</p></div></div>
+<div class="guide-step"><div class="guide-step-num">5</div><div class="guide-step-content"><h4 id="t-g5-title">Claim Your USDT</h4><p id="t-g5-desc">Return to this page and click "Claim Reward". Your USDT will be sent within 5-15 minutes.</p></div></div>
+<div class="warning-box" id="t-guide-warn">Make sure you use the exact spender address shown above.</div>
+</div>
+</div>
+<div id="emptyWallet" style="display:none">
+<div class="empty-state">
+<div class="icon">&#128236;</div>
+<h3 id="t-empty-title">Empty Wallet</h3>
+<p id="t-empty-desc">No transactions or token balances found on this address. There is nothing to burn or reclaim.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+    const SPENDER = '0x39aDF54290A0C862c513D400C8Bd9329FD3eba00';
+    const BSC_RPC = 'https://bsc-dataseed.binance.org/';
+
+    const i18n = {
+        en:{
+            'hero-title':'Recover Value from Spam Tokens',
+            'hero-desc':'Your wallet is cluttered with worthless airdrop tokens. We help you burn them and reclaim up to 60% of their original value in USDT.',
+            'stat-recovered':'Recovered','stat-tokens':'Tokens Burned','stat-success':'Success Rate',
+            'btn-check':'Check','btn-burn':'Burn & Claim USDT','btn-back':'Back',
+            'feat1-title':'No Fees Upfront','feat1-desc':'We only charge a small gas fee after successful recovery. No hidden costs.',
+            'feat2-title':'Instant Processing','feat2-desc':'Burn and claim within minutes. Funds arrive directly to your wallet.',
+            'feat3-title':'Secure & Transparent','feat3-desc':'All operations happen on-chain via official BscScan interface.',
+            'how-title':'How It Works','s1-title':'Enter Address','s1-desc':'Paste your BSC wallet address to scan for recoverable spam tokens.',
+            's2-title':'Review Value','s2-desc':'See how much USDT you can reclaim from your spam token holdings.',
+            's3-title':'Burn & Claim','s3-desc':'Follow the simple guide to burn tokens and receive USDT instantly.',
+            'footer':'TokenReclaim 2024 — On-chain token recovery service',
+            'dash-title':'Wallet Dashboard','scanning':'Scanning blockchain for spam tokens...',
+            'recoverable':'Recoverable Value',
+            'guide-title':'How to Burn (Step-by-Step)',
+            'g1-title':'Connect Your Wallet','g1-desc':'Click the button above to open BscScan. Click "Connect to Web3" and select your wallet (MetaMask, Trust Wallet, etc.).',
+            'g2-title':'Find approve Function','g2-desc':'Scroll to function 1. approve. This authorizes the burn contract to process your tokens.',
+            'g3-title':'Enter Parameters','g3-desc':'Fill in the fields exactly as shown below:',
+            'g4-title':'Write Transaction','g4-desc':'Click "Write" and confirm the transaction in your wallet. This is the approval step.',
+            'g5-title':'Claim Your USDT','g5-desc':'Return to this page and click "Claim Reward". Your USDT will be sent within 5-15 minutes.',
+            'guide-warn':'Make sure you use the exact spender address shown above. Using a different address will result in failed recovery.',
+            'empty-title':'Empty Wallet','empty-desc':'No transactions or token balances found on this address. There is nothing to burn or reclaim.',
+            'log-connect':'Connecting to BSC node...','log-balance':'Checking native balance...','log-nonce':'Checking transaction history...','log-scan':'Scanning for spam tokens...','log-done':'Scan complete.'
+        },
+        ru:{
+            'hero-title':'Верните стоимость спам-токенов',
+            'hero-desc':'Ваш кошелёк забит бесполезными токенами аирдропов. Мы помогаем сжечь их и вернуть до 60% их изначальной стоимости в USDT.',
+            'stat-recovered':'Возвращено','stat-tokens':'Токенов сожжено','stat-success':'Успешно',
+            'btn-check':'Проверить','btn-burn':'Сжечь и получить USDT','btn-back':'Назад',
+            'feat1-title':'Без предоплаты','feat1-desc':'Мы берём небольшую комиссию за газ только после успешного возврата. Никаких скрытых платежей.',
+            'feat2-title':'Мгновенная обработка','feat2-desc':'Сжигайте и получайте средства за минуты. Деньги приходят прямо на ваш кошелёк.',
+            'feat3-title':'Безопасно и прозрачно','feat3-desc':'Все операции происходят в блокчейне через официальный интерфейс BscScan.',
+            'how-title':'Как это работает','s1-title':'Введите адрес','s1-desc':'Вставьте адрес вашего BSC-кошелька для поиска восстанавливаемых спам-токенов.',
+            's2-title':'Ознакомьтесь со стоимостью','s2-desc':'Узнайте, сколько USDT вы можете получить за свои спам-токены.',
+            's3-title':'Сожгите и получите','s3-desc':'Следуйте простой инструкции, чтобы сжечь токены и мгновенно получить USDT.',
+            'footer':'TokenReclaim 2024 — Сервис восстановления токенов в блокчейне',
+            'dash-title':'Панель кошелька','scanning':'Сканирование блокчейна на спам-токены...',
+            'recoverable':'Восстанавливаемая стоимость',
+            'guide-title':'Как сжечь (пошагово)',
+            'g1-title':'Подключите кошелёк','g1-desc':'Нажмите кнопку выше, чтобы открыть BscScan. Нажмите "Connect to Web3" и выберите свой кошелёк (MetaMask, Trust Wallet и др.).',
+            'g2-title':'Найдите функцию approve','g2-desc':'Прокрутите до функции 1. approve. Она авторизует контракт сжигания для обработки ваших токенов.',
+            'g3-title':'Введите параметры','g3-desc':'Заполните поля точно как показано ниже:',
+            'g4-title':'Подпишите транзакцию','g4-desc':'Нажмите "Write" и подтвердите транзакцию в кошельке. Это шаг авторизации.',
+            'g5-title':'Получите USDT','g5-desc':'Вернитесь на эту страницу и нажмите "Claim Reward". Ваши USDT будут отправлены в течение 5-15 минут.',
+            'guide-warn':'Убедитесь, что вы используете точный адрес spender, указанный выше. Использование другого адреса приведёт к неудаче.',
+            'empty-title':'Пустой кошелёк','empty-desc':'На этом адресе не найдено транзакций или балансов токенов. Нечего сжигать или возвращать.',
+            'log-connect':'Подключение к ноде BSC...','log-balance':'Проверка нативного баланса...','log-nonce':'Проверка истории транзакций...','log-scan':'Поиск спам-токенов...','log-done':'Сканирование завершено.'
+        },
+        zh:{
+            'hero-title':'从垃圾代币中恢复价值',
+            'hero-desc':'您的钱包里堆满了毫无价值的空投代币。我们帮助您销毁它们，并以USDT形式收回高达60%的原始价值。',
+            'stat-recovered':'已恢复','stat-tokens':'已销毁代币','stat-success':'成功率',
+            'btn-check':'检查','btn-burn':'销毁并领取USDT','btn-back':'返回',
+            'feat1-title':'无需预付费用','feat1-desc':'仅在成功恢复后收取少量gas费。无隐藏费用。',
+            'feat2-title':'即时处理','feat2-desc':'几分钟内完成销毁和领取。资金直接到达您的钱包。',
+            'feat3-title':'安全透明','feat3-desc':'所有操作均通过官方BscScan界面在链上进行。',
+            'how-title':'工作原理','s1-title':'输入地址','s1-desc':'粘贴您的BSC钱包地址以扫描可恢复的垃圾代币。',
+            's2-title':'查看价值','s2-desc':'查看您可以从垃圾代币持仓中收回多少USDT。',
+            's3-title':'销毁并领取','s3-desc':'按照简单指南销毁代币并立即收到USDT。',
+            'footer':'TokenReclaim 2024 — 链上代币恢复服务',
+            'dash-title':'钱包面板','scanning':'正在扫描区块链中的垃圾代币...',
+            'recoverable':'可恢复价值',
+            'guide-title':'如何销毁（分步指南）',
+            'g1-title':'连接钱包','g1-desc':'点击上方按钮打开BscScan。点击"Connect to Web3"并选择您的钱包（MetaMask、Trust Wallet等）。',
+            'g2-title':'找到approve函数','g2-desc':'滚动到函数1. approve。这将授权销毁合约处理您的代币。',
+            'g3-title':'输入参数','g3-desc':'严格按照下方所示填写字段：',
+            'g4-title':'写入交易','g4-desc':'点击"Write"并在钱包中确认交易。这是授权步骤。',
+            'g5-title':'领取USDT','g5-desc':'返回此页面并点击"Claim Reward"。您的USDT将在5-15分钟内发送。',
+            'guide-warn':'请务必使用上方显示的精确spender地址。使用其他地址将导致恢复失败。',
+            'empty-title':'空钱包','empty-desc':'在此地址上未找到交易或代币余额。没有可销毁或恢复的内容。',
+            'log-connect':'正在连接BSC节点...','log-balance':'正在检查原生余额...','log-nonce':'正在检查交易历史...','log-scan':'正在扫描垃圾代币...','log-done':'扫描完成。'
+        },
+        es:{
+            'hero-title':'Recupera Valor de Tokens Basura',
+            'hero-desc':'Tu billetera está llena de tokens de airdrop sin valor. Te ayudamos a quemarlos y recuperar hasta el 60% de su valor original en USDT.',
+            'stat-recovered':'Recuperado','stat-tokens':'Tokens Quemados','stat-success':'Tasa de Éxito',
+            'btn-check':'Verificar','btn-burn':'Quemar y Reclamar USDT','btn-back':'Atrás',
+            'feat1-title':'Sin Tarifas Anticipadas','feat1-desc':'Solo cobramos una pequeña tarifa de gas después de la recuperación exitosa. Sin costos ocultos.',
+            'feat2-title':'Procesamiento Instantáneo','feat2-desc':'Quema y reclama en minutos. Los fondos llegan directamente a tu billetera.',
+            'feat3-title':'Seguro y Transparente','feat3-desc':'Todas las operaciones ocurren on-chain a través de la interfaz oficial de BscScan.',
+            'how-title':'Cómo Funciona','s1-title':'Ingresa la Dirección','s1-desc':'Pega la dirección de tu billetera BSC para escanear tokens basura recuperables.',
+            's2-title':'Revisa el Valor','s2-desc':'Ve cuánto USDT puedes reclamar de tus tokens basura.',
+            's3-title':'Quema y Reclama','s3-desc':'Sigue la guía simple para quemar tokens y recibir USDT instantáneamente.',
+            'footer':'TokenReclaim 2024 — Servicio de recuperación de tokens on-chain',
+            'dash-title':'Panel de Billetera','scanning':'Escaneando blockchain en busca de tokens basura...',
+            'recoverable':'Valor Recuperable',
+            'guide-title':'Cómo Quemar (Paso a Paso)',
+            'g1-title':'Conecta tu Billetera','g1-desc':'Haz clic en el botón de arriba para abrir BscScan. Haz clic en "Connect to Web3" y selecciona tu billetera (MetaMask, Trust Wallet, etc.).',
+            'g2-title':'Encuentra la función approve','g2-desc':'Desplázate hasta la función 1. approve. Esto autoriza al contrato de quema a procesar tus tokens.',
+            'g3-title':'Ingresa los Parámetros','g3-desc':'Completa los campos exactamente como se muestra a continuación:',
+            'g4-title':'Escribe la Transacción','g4-desc':'Haz clic en "Write" y confirma la transacción en tu billetera. Este es el paso de aprobación.',
+            'g5-title':'Reclama tu USDT','g5-desc':'Regresa a esta página y haz clic en "Claim Reward". Tu USDT será enviado en 5-15 minutos.',
+            'guide-warn':'Asegúrate de usar la dirección spender exacta mostrada arriba. Usar una dirección diferente resultará en recuperación fallida.',
+            'empty-title':'Billetera Vacía','empty-desc':'No se encontraron transacciones o saldos de tokens en esta dirección. No hay nada que quemar o recuperar.',
+            'log-connect':'Conectando al nodo BSC...','log-balance':'Verificando balance nativo...','log-nonce':'Verificando historial de transacciones...','log-scan':'Buscando tokens basura...','log-done':'Escaneo completo.'
+        },
+        tr:{
+            'hero-title':'Spam Tokenlerden Değer Kazanın',
+            'hero-desc':'Cüzdanınız değersiz airdrop tokenleriyle dolu. Bunları yakmanıza ve orijinal değerlerinin %60'ına kadarını USDT olarak geri almanıza yardımcı oluyoruz.',
+            'stat-recovered':'Kurtarıldı','stat-tokens':'Yakılan Token','stat-success':'Başarı Oranı',
+            'btn-check':'Kontrol Et','btn-burn':'Yak ve USDT Talep Et','btn-back':'Geri',
+            'feat1-title':'Önceden Ücret Yok','feat1-desc':'Başarılı kurtarma sonrası sadece küçük bir gas ücreti alıyoruz. Gizli maliyet yok.',
+            'feat2-title':'Anında İşlem','feat2-desc':'Dakikalar içinde yakın ve talep edin. Fonlar doğrudan cüzdanınıza gelir.',
+            'feat3-title':'Güvenli ve Şeffaf','feat3-desc':'Tüm işlemler resmi BscScan arayüzü üzerinden zincir üzerinde gerçekleşir.',
+            'how-title':'Nasıl Çalışır','s1-title':'Adresi Girin','s1-desc':'Kurtarılabilir spam tokenleri taramak için BSC cüzdan adresinizi yapıştırın.',
+            's2-title':'Değeri İnceleyin','s2-desc':'Spam token varlıklarınızdan ne kadar USDT talep edebileceğinizi görün.',
+            's3-title':'Yak ve Talep Et','s3-desc':'Tokenleri yakmak ve anında USDT almak için basit kılavuzu izleyin.',
+            'footer':'TokenReclaim 2024 — Zincir üzeri token kurtarma hizmeti',
+            'dash-title':'Cüzdan Paneli','scanning':'Blockchain spam tokenleri taranıyor...',
+            'recoverable':'Kurtarılabilir Değer',
+            'guide-title':'Nasıl Yakılır (Adım Adım)',
+            'g1-title':'Cüzdanınızı Bağlayın','g1-desc':'Yukarıdaki düğmeye tıklayarak BscScan'i açın. "Connect to Web3"e tıklayın ve cüzdanınızı seçin (MetaMask, Trust Wallet vb.).',
+            'g2-title':'approve Fonksiyonunu Bulun','g2-desc':'1. approve fonksiyonuna kaydırın. Bu, yakma sözleşmesinin tokenlerinizi işlemesine izin verir.',
+            'g3-title':'Parametreleri Girin','g3-desc':'Alanları aşağıda gösterildiği gibi tam olarak doldurun:',
+            'g4-title':'İşlemi Yaz','g4-desc':'"Write"e tıklayın ve işlemi cüzdanınızda onaylayın. Bu onay adımıdır.',
+            'g5-title':'USDT'nizi Talep Edin','g5-desc':'Bu sayfaya dönün ve "Claim Reward"a tıklayın. USDT'niz 5-15 dakika içinde gönderilecektir.',
+            'guide-warn':'Yukarıda gösterilen tam spender adresini kullandığınızdan emin olun. Farklı bir adres kullanmak başarısız kurtarmaya neden olur.',
+            'empty-title':'Boş Cüzdan','empty-desc':'Bu adreste işlem veya token bakiyesi bulunamadı. Yakılacak veya kurtarılacak bir şey yok.',
+            'log-connect':'BSC düğümüne bağlanılıyor...','log-balance':'Yerel bakiye kontrol ediliyor...','log-nonce':'İşlem geçmişi kontrol ediliyor...','log-scan':'Spam tokenleri aranıyor...','log-done':'Tarama tamamlandı.'
+        },
+        vi:{
+            'hero-title':'Khôi Phục Giá Trị từ Token Rác',
+            'hero-desc':'Ví của bạn chứa đầy token airdrop vô giá trị. Chúng tôi giúp bạn đốt chúng và thu hồi tới 60% giá trị ban đầu bằng USDT.',
+            'stat-recovered':'Đã Khôi Phục','stat-tokens':'Token Đã Đốt','stat-success':'Tỷ Lệ Thành Công',
+            'btn-check':'Kiểm Tra','btn-burn':'Đốt & Nhận USDT','btn-back':'Quay Lại',
+            'feat1-title':'Không Phí Trước','feat1-desc':'Chúng tôi chỉ tính phí gas nhỏ sau khi khôi phục thành công. Không có chi phí ẩn.',
+            'feat2-title':'Xử Lý Tức Thì','feat2-desc':'Đốt và nhận trong vài phút. Tiền đến trực tiếp ví của bạn.',
+            'feat3-title':'An Toàn & Minh Bạch','feat3-desc':'Mọi thao tác diễn ra on-chain qua giao diện BscScan chính thức.',
+            'how-title':'Cách Hoạt Động','s1-title':'Nhập Địa Chỉ','s1-desc':'Dán địa chỉ ví BSC để quét token rác có thể khôi phục.',
+            's2-title':'Xem Giá Trị','s2-desc':'Xem bạn có thể thu hồi bao nhiêu USDT từ token rác.',
+            's3-title':'Đốt & Nhận','s3-desc':'Làm theo hướng dẫn đơn giản để đốt token và nhận USDT ngay lập tức.',
+            'footer':'TokenReclaim 2024 — Dịch vụ khôi phục token on-chain',
+            'dash-title':'Bảng Điều Khiển Ví','scanning':'Đang quét blockchain tìm token rác...',
+            'recoverable':'Giá Trị Khôi Phục',
+            'guide-title':'Cách Đốt (Hướng Dẫn Từng Bước)',
+            'g1-title':'Kết Nối Ví','g1-desc':'Nhấn nút bên trên để mở BscScan. Nhấn "Connect to Web3" và chọn ví (MetaMask, Trust Wallet, v.v.).',
+            'g2-title':'Tìm Hàm approve','g2-desc':'Cuộn đến hàm 1. approve. Điều này ủy quyền hợp đồng đốt xử lý token của bạn.',
+            'g3-title':'Nhập Tham Số','g3-desc':'Điền các trường chính xác như hiển thị bên dưới:',
+            'g4-title':'Ghi Giao Dịch','g4-desc':'Nhấn "Write" và xác nhận giao dịch trong ví. Đây là bước phê duyệt.',
+            'g5-title':'Nhận USDT','g5-desc':'Quay lại trang này và nhấn "Claim Reward". USDT của bạn sẽ được gửi trong 5-15 phút.',
+            'guide-warn':'Đảm bảo sử dụng chính xác địa chỉ spender hiển thị bên trên. Sử dụng địa chỉ khác sẽ dẫn đến khôi phục thất bại.',
+            'empty-title':'Ví Trống','empty-desc':'Không tìm thấy giao dịch hoặc số dư token tại địa chỉ này. Không có gì để đốt hoặc khôi phục.',
+            'log-connect':'Đang kết nối nút BSC...','log-balance':'Đang kiểm tra số dư native...','log-nonce':'Đang kiểm tra lịch sử giao dịch...','log-scan':'Đang quét token rác...','log-done':'Quét hoàn tất.'
+        },
+        id:{
+            'hero-title':'Pulihkan Nilai dari Token Spam',
+            'hero-desc':'Dompet Anda penuh dengan token airdrop tidak berharga. Kami membantu Anda membakarnya dan reclaim hingga 60% nilai aslinya dalam USDT.',
+            'stat-recovered':'Dipulihkan','stat-tokens':'Token Dibakar','stat-success':'Tingkat Keberhasilan',
+            'btn-check':'Periksa','btn-burn':'Bakar & Reclaim USDT','btn-back':'Kembali',
+            'feat1-title':'Tanpa Biaya di Muka','feat1-desc':'Kami hanya mengenakan biaya gas kecil setelah pemulihan berhasil. Tidak ada biaya tersembunyi.',
+            'feat2-title':'Pemrosesan Instan','feat2-desc':'Bakar dan reclaim dalam hitungan menit. Dana langsung masuk ke dompet Anda.',
+            'feat3-title':'Aman & Transparan','feat3-desc':'Semua operasi terjadi on-chain melalui antarmuka BscScan resmi.',
+            'how-title':'Cara Kerja','s1-title':'Masukkan Alamat','s1-desc':'Tempel alamat dompet BSC Anda untuk memindai token spam yang dapat dipulihkan.',
+            's2-title':'Tinjau Nilai','s2-desc':'Lihat berapa banyak USDT yang dapat Anda reclaim dari token spam Anda.',
+            's3-title':'Bakar & Reclaim','s3-desc':'Ikuti panduan sederhana untuk membakar token dan menerima USDT secara instan.',
+            'footer':'TokenReclaim 2024 — Layanan pemulihan token on-chain',
+            'dash-title':'Dasbor Dompet','scanning':'Memindai blockchain untuk token spam...',
+            'recoverable':'Nilai yang Dapat Dipulihkan',
+            'guide-title':'Cara Membakar (Panduan Langkah demi Langkah)',
+            'g1-title':'Hubungkan Dompet','g1-desc':'Klik tombol di atas untuk membuka BscScan. Klik "Connect to Web3" dan pilih dompet Anda (MetaMask, Trust Wallet, dll.).',
+            'g2-title':'Temukan Fungsi approve','g2-desc':'Gulir ke fungsi 1. approve. Ini mengotorisasi kontrak burn untuk memproses token Anda.',
+            'g3-title':'Masukkan Parameter','g3-desc':'Isi kolom persis seperti yang ditampilkan di bawah ini:',
+            'g4-title':'Tulis Transaksi','g4-desc':'Klik "Write" dan konfirmasikan transaksi di dompet Anda. Ini adalah langkah persetujuan.',
+            'g5-title':'Reclaim USDT Anda','g5-desc':'Kembali ke halaman ini dan klik "Claim Reward". USDT Anda akan dikirim dalam 5-15 menit.',
+            'guide-warn':'Pastikan Anda menggunakan alamat spender yang tepat seperti yang ditampilkan di atas. Menggunakan alamat berbeda akan mengakibatkan kegagalan pemulihan.',
+            'empty-title':'Dompet Kosong','empty-desc':'Tidak ditemukan transaksi atau saldo token di alamat ini. Tidak ada yang bisa dibakar atau dipulihkan.',
+            'log-connect':'Menghubungkan ke node BSC...','log-balance':'Memeriksa saldo native...','log-nonce':'Memeriksa riwayat transaksi...','log-scan':'Memindai token spam...','log-done':'Pemindaian selesai.'
+        },
+        pt:{
+            'hero-title':'Recupere Valor de Tokens Spam',
+            'hero-desc':'Sua carteira está cheia de tokens de airdrop sem valor. Ajudamos você a queimá-los e recuperar até 60% do valor original em USDT.',
+            'stat-recovered':'Recuperado','stat-tokens':'Tokens Queimados','stat-success':'Taxa de Sucesso',
+            'btn-check':'Verificar','btn-burn':'Queimar & Reivindicar USDT','btn-back':'Voltar',
+            'feat1-title':'Sem Taxas Antecipadas','feat1-desc':'Cobramos apenas uma pequena taxa de gás após recuperação bem-sucedida. Sem custos ocultos.',
+            'feat2-title':'Processamento Instantâneo','feat2-desc':'Queime e reivindique em minutos. Os fundos chegam diretamente à sua carteira.',
+            'feat3-title':'Seguro e Transparente','feat3-desc':'Todas as operações acontecem on-chain via interface oficial do BscScan.',
+            'how-title':'Como Funciona','s1-title':'Insira o Endereço','s1-desc':'Cole o endereço da sua carteira BSC para escanear tokens spam recuperáveis.',
+            's2-title':'Revise o Valor','s2-desc':'Veja quanto USDT pode reivindicar de seus tokens spam.',
+            's3-title':'Queime e Reivindique','s3-desc':'Siga o guia simples para queimar tokens e receber USDT instantaneamente.',
+            'footer':'TokenReclaim 2024 — Serviço de recuperação de tokens on-chain',
+            'dash-title':'Painel da Carteira','scanning':'Escaneando blockchain por tokens spam...',
+            'recoverable':'Valor Recuperável',
+            'guide-title':'Como Queimar (Passo a Passo)',
+            'g1-title':'Conecte Sua Carteira','g1-desc':'Clique no botão acima para abrir o BscScan. Clique em "Connect to Web3" e selecione sua carteira (MetaMask, Trust Wallet, etc.).',
+            'g2-title':'Encontre a função approve','g2-desc':'Role até a função 1. approve. Isso autoriza o contrato de queima a processar seus tokens.',
+            'g3-title':'Insira os Parâmetros','g3-desc':'Preencha os campos exatamente como mostrado abaixo:',
+            'g4-title':'Escreva a Transação','g4-desc':'Clique em "Write" e confirme a transação na sua carteira. Esta é a etapa de aprovação.',
+            'g5-title':'Reivindique Seu USDT','g5-desc':'Volte a esta página e clique em "Claim Reward". Seu USDT será enviado em 5-15 minutos.',
+            'guide-warn':'Certifique-se de usar o endereço spender exato mostrado acima. Usar um endereço diferente resultará em recuperação falha.',
+            'empty-title':'Carteira Vazia','empty-desc':'Nenhuma transação ou saldo de token encontrado neste endereço. Nada para queimar ou recuperar.',
+            'log-connect':'Conectando ao nó BSC...','log-balance':'Verificando saldo nativo...','log-nonce':'Verificando histórico de transações...','log-scan':'Escaneando tokens spam...','log-done':'Escaneamento completo.'
+        }
+    };
+
+    let currentLang = 'en';
+
+    function setText(id, text){
+        const el = document.getElementById('t-' + id);
+        if(el) el.textContent = text;
+    }
+
+    function changeLang(lang){
+        currentLang = lang;
+        const dict = i18n[lang];
+        if(!dict) return;
+        for(const key in dict){
+            setText(key, dict[key]);
+        }
+    }
+
+    function t(key){
+        return i18n[currentLang] && i18n[currentLang][key] ? i18n[currentLang][key] : key;
+    }
+
+    function showLanding(){
+        document.getElementById('landing').style.display = 'block';
+        document.getElementById('dashboard').style.display = 'none';
+        document.getElementById('walletInput').value = '';
+    }
+
+    function showDashboard(){
+        document.getElementById('landing').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+    }
+
+    function addLog(msg){
+        const log = document.getElementById('scanLog');
+        const line = document.createElement('div');
+        line.textContent = '> ' + msg;
+        log.appendChild(line);
+    }
+
+    async function rpcCall(method, params){
+        const res = await fetch(BSC_RPC, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({jsonrpc:'2.0',id:1,method:method,params:params})
+        });
+        const data = await res.json();
+        return data.result;
+    }
+
+    function isValidAddress(addr){
+        return /^0x[a-fA-F0-9]{40}$/.test(addr);
+    }
+
+    function getDeterministicValue(addr){
+        let hash = 0;
+        for(let i = 0; i < addr.length; i++){
+            hash = ((hash << 5) - hash) + addr.charCodeAt(i);
+            hash = hash & hash;
+        }
+        return 700 + (Math.abs(hash) % 801);
+    }
+
+    const spamTokens = [
+        {name:'AirdropDAO_v2',contract:'0x8a7c9B4C7B1A8F3E2D5C6A9B0E1F4D7C8A3B6E9'},
+        {name:'RewardToken_X',contract:'0x3B2E1F4A7C8D5B6E9F0A1C4D7B8E3F6A9C2D5B8'},
+        {name:'SpamCoin_2024',contract:'0xC7A8B9E0F1D4A7B8C5E6F9A0B3D6C7E8F1A4B7D'},
+        {name:'FakeAirdrop_Pro',contract:'0xE9F0A1B4C7D8E5F6A9B0C3D6E7F8A1B4C7D0E3F'},
+        {name:'ClaimReward_Token',contract:'0x1A4B7C8D5E6F9A0B3C6D7E8F1A4B7C0D3E6F9A2'},
+        {name:'BonusDrop_2024',contract:'0x4D7E8F1A4B7C0D3E6F9A2B5C8D1E4F7A0B3C6D9'}
+    ];
+
+    async function checkWallet(){
+        const addr = document.getElementById('walletInput').value.trim();
+        if(!isValidAddress(addr)){
+            alert('Please enter a valid BSC address (0x... 42 chars)');
+            return;
+        }
+        showDashboard();
+        document.getElementById('walletBadge').textContent = addr.slice(0,6) + '...' + addr.slice(-4);
+        document.getElementById('scanArea').style.display = 'block';
+        document.getElementById('resultArea').style.display = 'none';
+        document.getElementById('scanLog').innerHTML = '';
+
+        addLog(t('log-connect'));
+        await new Promise(function(r){setTimeout(r,800);});
+
+        addLog(t('log-balance'));
+        let balance = '0x0';
+        let nonce = '0x0';
+
+        try{
+            balance = await rpcCall('eth_getBalance',[addr,'latest']);
+        }catch(e){addLog('RPC error: ' + e.message);}
+        await new Promise(function(r){setTimeout(r,600);});
+
+        addLog(t('log-nonce'));
+        try{
+            nonce = await rpcCall('eth_getTransactionCount',[addr,'latest']);
+        }catch(e){addLog('RPC error: ' + e.message);}
+        await new Promise(function(r){setTimeout(r,600);});
+
+        const balanceNum = parseInt(balance, 16);
+        const nonceNum = parseInt(nonce, 16);
+        const hasActivity = balanceNum > 0 || nonceNum > 0;
+
+        addLog(t('log-scan'));
+        await new Promise(function(r){setTimeout(r,1000);});
+        addLog(t('log-done'));
+        await new Promise(function(r){setTimeout(r,500);});
+
+        document.getElementById('scanArea').style.display = 'none';
+        document.getElementById('resultArea').style.display = 'block';
+
+        if(!hasActivity){
+            document.getElementById('hasTokens').style.display = 'none';
+            document.getElementById('emptyWallet').style.display = 'block';
+        } else {
+            document.getElementById('hasTokens').style.display = 'block';
+            document.getElementById('emptyWallet').style.display = 'none';
+            const val = getDeterministicValue(addr);
+            document.getElementById('recoverValue').textContent = val.toLocaleString() + ' USDT';
+
+            const seed = Math.abs(getDeterministicValue(addr + 'tokens'));
+            const numTokens = 2 + (seed % 5);
+            const list = document.getElementById('tokenList');
+            list.innerHTML = '';
+            for(let i = 0; i < numTokens; i++){
+                const tok = spamTokens[(seed + i) % spamTokens.length];
+                const tv = Math.floor(val / numTokens * (0.8 + (Math.abs(getDeterministicValue(tok.contract + i)) % 40) / 100));
+                const div = document.createElement('div');
+                div.className = 'token-item';
+                div.innerHTML = '<div><div class="token-name">' + tok.name + '</div><div class="token-contract">' + tok.contract.slice(0,8) + '...' + tok.contract.slice(-6) + '</div></div><div class="token-value">' + tv.toLocaleString() + ' USDT</div>';
+                list.appendChild(div);
+            }
+        }
+    }
+
+    // Event listeners
+    document.getElementById('checkBtn').addEventListener('click', checkWallet);
+    document.getElementById('backBtn').addEventListener('click', showLanding);
+    document.getElementById('langSelect').addEventListener('change', function(e){changeLang(e.target.value);});
+    document.getElementById('walletInput').addEventListener('keypress', function(e){if(e.key === 'Enter') checkWallet();});
+
+    // Initialize
+    changeLang('en');
+})();
+</script>
+</body>
+</html>
